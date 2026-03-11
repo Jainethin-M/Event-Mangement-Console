@@ -1,1 +1,35 @@
 @import "tailwindcss";
+
+:root {
+  --app-bg: #eef1f5;
+  --panel: #ffffff;
+  --panel-muted: #f7f8fa;
+  --border: #cfd6df;
+  --border-strong: #aeb8c4;
+  --text: #18212b;
+  --text-muted: #5d6977;
+  --primary: #275483;
+  --primary-hover: #1f456b;
+}
+
+html, body, #root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: linear-gradient(180deg, #f6f7f9 0%, #e9edf2 100%);
+  color: var(--text);
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+* {
+  box-sizing: border-box;
+}

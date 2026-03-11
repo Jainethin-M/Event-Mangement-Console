@@ -8,13 +8,13 @@ const protectRoute = async (req, res, next) => {
         const token = req.cookies?.jwt;
 
         if (!token) {
-            return res.status(400).json({ error: 'No token found' });
+            return res.status(401).json({ error: 'Authentication required' });
         }
 
         // Verify JWT
         const decoded = jwt.verify(token, process.env.JWT_STRING);
         if (!decoded) {
-            return res.status(400).json({ error: 'Invalid token' });
+            return res.status(401).json({ error: 'Invalid token' });
         }
 
         // Find user by decoded userId
@@ -28,7 +28,14 @@ const protectRoute = async (req, res, next) => {
         next();
     } catch (err) {
         debugError('Error in protectRoute:', err);
-        return res.status(500).json({ error: 'Internal server error' });
+        res.cookie('jwt', '', {
+            maxAge: 0,
+            httpOnly: true,
+            secure: process.env.APP_ON === 'production',
+            sameSite: process.env.APP_ON === 'production' ? 'none' : 'lax',
+            path: '/',
+        });
+        return res.status(401).json({ error: 'Session expired' });
     }
 };
 

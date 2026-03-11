@@ -11,9 +11,30 @@ import eventRoute from './routes/eventRoute.js'
 import providerRoute from './routes/provider_route.js';
 import registerRoute from './routes/register_route.js';
 import attendanceRoute from './routes/attendance_route.js'
-import { debug } from 'console';
+
+dotenv.config();
 
 const app = express();
+const parseAllowedOrigins = (value = "") => {
+  const raw = value.trim();
+  if (!raw) return [];
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.map((origin) => String(origin).trim()).filter(Boolean);
+    }
+  } catch {
+    // fall back to comma-separated format
+  }
+
+  return raw
+    .split(",")
+    .map((origin) => origin.trim().replace(/^['"]|['"]$/g, ""))
+    .filter(Boolean);
+};
+
+const allowedOrigins = parseAllowedOrigins(process.env.ORIGINS || "");
 
 app.use(express.urlencoded({
     extended : true
@@ -26,7 +47,7 @@ app.use(
       // allow requests with no origin (like Postman, mobile apps)
       if (!origin) return callback(null, true);
 
-      if (process.env.ORIGINS.includes(origin)) {
+      if (allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
         callback(new Error("Not allowed by CORS"));
@@ -56,8 +77,6 @@ app.get('/api/testing', async (req, res) => {
   }
 });
 app.use('/api/*', async (req, res) => {res.status(404).json({ error: 'API endpoint not found' });});
-
-dotenv.config();
 const PORT = process.env.PORT;
 
 const __dirname = path.resolve();

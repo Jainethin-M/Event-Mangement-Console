@@ -1,0 +1,11 @@
+
+{
+  "name": "event-root",
+  "version": "1.0.0",
+  "description": "Root package for running all Event projects",
+  "scripts": {
+    "adm": "cd EV-adm && npm run dev",
+    "mng": "cd EV-mng && npm run dev",
+    "back": "cd Event-Admin-main && npm run back"
+  }
+}
