@@ -11,6 +11,7 @@ import eventRoute from './routes/eventRoute.js'
 import providerRoute from './routes/provider_route.js';
 import registerRoute from './routes/register_route.js';
 import attendanceRoute from './routes/attendance_route.js'
+import docsRoute from './routes/docsRoute.js';
 
 dotenv.config();
 
@@ -58,6 +59,7 @@ app.use(
 );
 
 // routes -------------------------------
+app.use("/", docsRoute);
 app.use("/api/admin",authRoute);
 app.use("/api/event",eventRoute);
 app.use("/api/provider",providerRoute);
@@ -82,9 +84,6 @@ const PORT = process.env.PORT;
 const __dirname = path.resolve();
 if(process.env.APP_ON === 'production'){
     app.use(express.static(path.join(__dirname,'/utils')));
-    app.use("*",(req,res)=> {
-        res.sendFile(path.resolve(__dirname,"utils",'index.html'))
-    })
 }
 
 
