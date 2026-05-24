@@ -6,11 +6,12 @@ const generateToken = async(id,name,res) => {
         expiresIn : '1d'
     })
     
-    res.cookie('jwt'||`${name}`,token,{
+    res.cookie('jwt',token,{
         maxAge : 1000*60*60*24*1,
         httpOnly : true,
-        sameSite : 'none',
-        secure : (process.env.APP_ON === 'production')
+        sameSite : process.env.APP_ON === 'production' ? 'none' : 'lax',
+        secure : (process.env.APP_ON === 'production'),
+        path: '/',
     })
 }
 

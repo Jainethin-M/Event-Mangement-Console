@@ -1,37 +1,60 @@
 import Participant from "../model/participant_model.js";
 import { sendMail } from "../utils/EmailSender.js";
 import { debugLog, debugError } from '../utils/logger.js';
+import {
+    isValidEmail,
+    isValidPhone,
+    normalizeEmail,
+    normalizeIdentifier,
+    normalizeText,
+} from '../utils/security.js';
 
 
 export const register = async (req , res) => {
     try {
-        const {name , email , college , gender , regno, phone , department , eventName} = req.body
+        const name = normalizeText(req.body?.name || "");
+        const email = normalizeEmail(req.body?.email || "");
+        const college = normalizeText(req.body?.college || "");
+        const gender = normalizeText(req.body?.gender || "").toUpperCase();
+        const regno = normalizeIdentifier(req.body?.regno || "");
+        const phone = normalizeText(req.body?.phone || "");
+        const department = normalizeText(req.body?.department || "");
+        const eventName = normalizeText(req.body?.eventName || "");
         const {evid} = req.params;
         
         debugLog(name,email,college,gender,regno,phone,department,eventName,evid)
+        if(!name || !college || !department){
+            return res.status(400).json({ error: 'missing required fields' });
+        }
+        if(!['M', 'F', 'O'].includes(gender)){
+            return res.status(400).json({ error: 'invalid gender value' });
+        }
         
 
         //validating the email 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if(!emailRegex.test(email)){
+        if(!isValidEmail(email)){
             return res.status(400).json({error : "invalid email format"})
         }
 
         //check for existing participant
-        const existingEmail = await Participant.findOne({email : email })
+        const existingEmail = await Participant.findOne({email, eventID : evid })
         debugLog('Existing email check result:', existingEmail, 'for eventID:', evid);
 
-        if(existingEmail && existingEmail.eventID.toString() === evid.toString() ){
+        if(existingEmail){
             return res.status(409).json({error : "email already exists"})
         }
-        const existingRegno = await Participant.findOne({regno : regno })
-        if(existingRegno && existingRegno.eventID.toString() === evid.toString()){
-            return res.status(409).json({error : "regno already exists"})
+        if(regno){
+            const existingRegno = await Participant.findOne({regno, eventID : evid })
+            if(existingRegno){
+                return res.status(409).json({error : "regno already exists"})
+            }
+        }
+        if(req.body?.regno && !regno){
+            return res.status(400).json({ error: 'invalid register number' });
         }
 
-        const phonenoRegex = /^\d{10}$/
-        if(!phonenoRegex.test(phone)){
-            return res.status(400).json({error : "invaild phone number"})
+        if(!isValidPhone(phone)){
+            return res.status(400).json({error : "invalid phone number"})
         }
 
 

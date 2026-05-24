@@ -41,6 +41,11 @@ const NewEventSchema = mongoose.Schema({
         type : mongoose.Schema.Types.ObjectId,
         ref : "AdminUser",
         required : true
+    },
+    managerPassword: {
+        type: String,
+        required: true,
+        select: false,
     }
 },{timestamps : true})
 

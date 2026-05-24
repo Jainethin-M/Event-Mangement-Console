@@ -3,134 +3,175 @@ import { useMutation , useQueryClient , useQuery } from '@tanstack/react-query'
 import { baseURL } from '../constants/url'
 import {Link} from 'react-router-dom'
 import toast from 'react-hot-toast'
-// icons
 import { HiViewGridAdd } from "react-icons/hi";
 import { MdEventNote } from "react-icons/md";
 import { SlLogout } from "react-icons/sl";
+import { HiMiniArrowTrendingUp } from "react-icons/hi2";
 
-
+const metricCard = "border border-[#cfd6df] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.08)]";
 
 const HomePage = () => {
   const queryClient = useQueryClient();
   const {data : authAdmin} = useQuery({queryKey : ['authAdmin']})
+  const {data: events = []} = useQuery({
+    queryKey: ['getEvents'],
+    queryFn: async () => {
+      const res = await fetch(`${baseURL}/api/event/allevents`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const resData = await res.json();
+      if (!res.ok) throw new Error(resData.error || 'something went wrong');
+      return Array.isArray(resData) ? resData : [];
+    },
+    retry: false,
+  });
 
-  const {mutate : logoutFn , isPending , error} = useMutation({
+  const {mutate : logoutFn} = useMutation({
     mutationFn : async() => {
-      try {
-        const res = await fetch(`${baseURL}/api/admin/logout`,{
-          method : 'POST',
-          credentials : 'include',
-          headers : {
-            'Content-Type' : 'application/json'
-          }
-        })
-        const resData = await res.json();
-        if(!res.ok){
-					throw new Error(resData.error || "something went wrong")
-				}
-      } catch (err) {
-        console.log('error in homepage.js : ',err.message)
-        
-      }
+      const res = await fetch(`${baseURL}/api/admin/logout`,{
+        method : 'POST',
+        credentials : 'include',
+        headers : { 'Content-Type' : 'application/json' }
+      })
+      const resData = await res.json();
+      if(!res.ok) throw new Error(resData.error || "something went wrong")
     },
     onSuccess : () =>{
       toast.success('logged out');
-      queryClient.invalidateQueries({
-        queryKey : ['authAdmin']
-      })
-    
+      queryClient.invalidateQueries({ queryKey : ['authAdmin'] })
+    },
+    onError: (err) => {
+      toast.error(err.message);
     }
   })
+
+  const now = new Date();
+  const upcomingEvents = events
+    .filter((event) => new Date(event.eventDate) >= now)
+    .sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate))
+    .slice(0, 5);
+  const totalParticipants = events.reduce((sum, event) => sum + Number(event.expectedParticipantCount || 0), 0);
+
   return (
-    <div className="min-h-dvh bg-linear-to-br from-emerald-600 via-teal-600 to-cyan-600 px-4 py-10 overflow-x-hidden">
-  <div className="mx-auto w-full max-w-5xl">
-    {/* Top card */}
-    <div className="rounded-3xl bg-white/85 backdrop-blur-xl shadow-2xl ring-1 ring-white/30 overflow-hidden">
-      {/* Header */}
-      <div className="px-6 sm:px-10 py-10 border-b border-white/40 bg-linear-to-r from-emerald-600/10 to-cyan-600/10">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900">
-              Welcome, <span className="text-emerald-700">{authAdmin?.username}</span>
-              
-            </h2>
-            <p className="mt-2 text-sm sm:text-base text-gray-600">
-              Manage events, create new ones, and keep everything organized.
-            </p>
+    <div className="min-h-dvh bg-[#eef1f5] px-4 py-6">
+      <div className="mx-auto max-w-7xl">
+        <div className="border border-[#c8d0da] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.1)]">
+          <div className="border-b border-[#cfd6df] bg-[#f7f8fa] px-6 py-4">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-[0.24em] text-[#647180]">Event Administration</div>
+                <h1 className="mt-1 text-2xl font-bold text-[#18212b]">Dashboard Overview</h1>
+                <p className="mt-1 text-sm text-[#5d6977]">
+                  Operator: <span className="font-semibold text-[#213041]">{authAdmin?.username}</span>
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Link to="/create">
+                  <button className="inline-flex h-10 items-center gap-2 border border-[#2a5787] bg-[#275483] px-4 text-sm font-semibold text-white hover:bg-[#1f456b]">
+                    <HiViewGridAdd />
+                    New Event
+                  </button>
+                </Link>
+                <Link to="/allevents">
+                  <button className="inline-flex h-10 items-center gap-2 border border-[#b7c2cd] bg-[#f5f7fa] px-4 text-sm font-semibold text-[#223142] hover:bg-[#edf2f7]">
+                    <MdEventNote />
+                    Event Registry
+                  </button>
+                </Link>
+                <button
+                  className="inline-flex h-10 items-center gap-2 border border-[#a74646] bg-[#9f2f2f] px-4 text-sm font-semibold text-white hover:bg-[#812626]"
+                  onClick={logoutFn}
+                >
+                  <SlLogout />
+                  Sign Out
+                </button>
+              </div>
+            </div>
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-2xl bg-white/70 px-4 py-2 ring-1 ring-gray-200">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span className="text-sm font-medium text-gray-700">Admin Console</span>
+          <div className="p-6">
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className={metricCard}>
+                <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#677484]">Total Events</div>
+                <div className="mt-3 text-3xl font-bold text-[#18212b]">{events.length}</div>
+                <div className="mt-2 text-sm text-[#62707f]">Registered in the current workspace</div>
+              </div>
+              <div className={metricCard}>
+                <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#677484]">Upcoming Schedule</div>
+                <div className="mt-3 text-3xl font-bold text-[#18212b]">{upcomingEvents.length}</div>
+                <div className="mt-2 text-sm text-[#62707f]">Open events with future dates</div>
+              </div>
+              <div className={metricCard}>
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#677484]">
+                  <HiMiniArrowTrendingUp />
+                  Planned Capacity
+                </div>
+                <div className="mt-3 text-3xl font-bold text-[#18212b]">{totalParticipants}</div>
+                <div className="mt-2 text-sm text-[#62707f]">Expected participants across events</div>
+              </div>
+            </div>
+
+            <div className="mt-6 grid gap-6 xl:grid-cols-[1.45fr_0.85fr]">
+              <section className="border border-[#cfd6df] bg-white">
+                <div className="border-b border-[#d7dde5] bg-[#f7f8fa] px-5 py-3">
+                  <div className="text-sm font-bold text-[#213041]">Upcoming Events</div>
+                </div>
+                <div className="p-5">
+                  {upcomingEvents.length === 0 ? (
+                    <div className="border border-dashed border-[#c7d0da] bg-[#fafbfd] px-4 py-6 text-sm text-[#607080]">
+                      No upcoming events are scheduled.
+                    </div>
+                  ) : (
+                    <div className="overflow-hidden border border-[#d7dde5]">
+                      <table className="w-full border-collapse text-sm">
+                        <thead className="bg-[#eef2f6] text-left text-[#445262]">
+                          <tr>
+                            <th className="border-b border-[#d7dde5] px-4 py-3 font-semibold">Event</th>
+                            <th className="border-b border-[#d7dde5] px-4 py-3 font-semibold">Audience</th>
+                            <th className="border-b border-[#d7dde5] px-4 py-3 font-semibold">Date</th>
+                            <th className="border-b border-[#d7dde5] px-4 py-3 font-semibold">Capacity</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {upcomingEvents.map((event) => (
+                            <tr key={event._id} className="hover:bg-[#fafbfd]">
+                              <td className="border-b border-[#eef2f5] px-4 py-3 font-medium text-[#1f2d3a]">{event.eventName}</td>
+                              <td className="border-b border-[#eef2f5] px-4 py-3 text-[#5e6a78]">{event.eventFor || '-'}</td>
+                              <td className="border-b border-[#eef2f5] px-4 py-3 text-[#5e6a78]">{new Date(event.eventDate).toLocaleDateString()}</td>
+                              <td className="border-b border-[#eef2f5] px-4 py-3 text-[#5e6a78]">{event.expectedParticipantCount || 0}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              <section className="border border-[#cfd6df] bg-white">
+                <div className="border-b border-[#d7dde5] bg-[#f7f8fa] px-5 py-3">
+                  <div className="text-sm font-bold text-[#213041]">Operations Notes</div>
+                </div>
+                <div className="space-y-4 p-5 text-sm text-[#5d6977]">
+                  <div className="border border-[#d7dde5] bg-[#fafbfd] px-4 py-4">
+                    Confirm coordinator contacts before publishing event links.
+                  </div>
+                  <div className="border border-[#d7dde5] bg-[#fafbfd] px-4 py-4">
+                    Keep event names stable to avoid duplicate operational records.
+                  </div>
+                  <div className="border border-[#d7dde5] bg-[#fafbfd] px-4 py-4">
+                    Review participant targets regularly for overbooked sessions.
+                  </div>
+                </div>
+              </section>
+            </div>
           </div>
-        </div>
-      </div>
-
-      {/* Body */}
-      <div className="px-6 sm:px-10 py-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Link to="/create" className="block">
-            <button
-              className="w-full rounded-2xl border border-gray-200 bg-white/90 text-gray-900 font-semibold
-                         px-5 py-4 shadow-sm hover:shadow-md transition
-                         focus:outline-none focus:ring-4 focus:ring-emerald-200/70"
-            >
-              <div className="flex items-center gap-3">
-                <span className="grid place-items-center h-10 w-10 rounded-xl bg-emerald-600 text-white">
-                  <HiViewGridAdd />
-                </span>
-                <div className="text-left">
-                  <div className="text-base">Create Event</div>
-                  <div className="text-sm text-gray-600 font-normal">
-                    Add a new event with details and schedule
-                  </div>
-                </div>
-              </div>
-            </button>
-          </Link>
-
-          <Link to="/allevents" className="block">
-            <button
-              className="w-full rounded-2xl border border-gray-200 bg-white/90 text-gray-900 font-semibold
-                         px-5 py-4 shadow-sm hover:shadow-md transition
-                         focus:outline-none focus:ring-4 focus:ring-teal-200/70"
-            >
-              <div className="flex items-center gap-3">
-                <span className="grid place-items-center h-10 w-10 rounded-xl bg-teal-600 text-white">
-                  <MdEventNote size="20" />
-                </span>
-                <div className="text-left">
-                  <div className="text-base">Events</div>
-                  <div className="text-sm text-gray-600 font-normal">
-                    View, edit, and manage all events
-                  </div>
-                </div>
-              </div>
-            </button>
-          </Link>
-        </div>
-
-        {/* Footer actions */}
-        <div className="mt-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <p className="text-sm text-gray-600">
-            Quick tip: keep event titles consistent for easier searching.
-          </p>
-
-          <button
-            className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-semibold
-                       bg-rose-600 text-white shadow-sm hover:bg-rose-700 transition
-                       focus:outline-none focus:ring-4 focus:ring-rose-200/70"
-            onClick={logoutFn}
-          >
-            <SlLogout />
-            Logout
-          </button>
         </div>
       </div>
     </div>
-  </div>
-</div>
-
   )
 }
 

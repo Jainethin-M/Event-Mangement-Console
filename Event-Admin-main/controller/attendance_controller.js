@@ -23,14 +23,14 @@ export const attended = async(req , res) => {
             if(participant.participated.length >=2){
                 return res.status(200).json({msg : "participated 2"})
             }
-            if(participant.participated.includes([event])){
-                res.status(200).json({msg : "already participated"})
+            if(participant.participated.includes(event)){
+                return res.status(200).json({msg : "already participated"})
             }
             else{
-                await participant.updateOne({ $push :{participated : [event]} })
+                await participant.updateOne({ $push :{participated : event} })
                 await participant.save();
                 
-                res.status(200).json({added : [event]})
+                return res.status(200).json({added : event})
             }
         }
 

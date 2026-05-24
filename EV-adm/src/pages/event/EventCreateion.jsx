@@ -1,246 +1,187 @@
 import React ,{useRef , useState} from 'react'
+import { useNavigate } from 'react-router-dom'
 import {baseURL} from '../../constants/url.js'
 import {useMutation} from '@tanstack/react-query'
 import toast from 'react-hot-toast'
+import { validatePassword } from '../../utils/authValidation.js'
 
 import EventCoordinatorInput from './EventCoordinatorInput.jsx'
-// icons
 import { GrTableAdd } from "react-icons/gr";
 import SubEvents from './SubEvents.jsx'
 
+const sanitizeCoordinatorEntries = (entries) =>
+  entries
+    .map((item) => ({
+      name: item?.name?.trim() || '',
+      email: item?.email?.trim().toLowerCase() || '',
+      phone: item?.phone?.trim() || '',
+    }))
+    .filter((item) => item.name || item.email || item.phone);
+
+const sanitizeSubEvents = (entries) =>
+  entries
+    .map((item) => ({
+      evName: item?.evName?.trim() || '',
+      evDesc: item?.evDesc?.trim() || '',
+    }))
+    .filter((item) => item.evName);
+
+const labelClass = "mb-2 block text-sm font-semibold text-[#314152]";
+const inputClass = "h-11 w-full border border-[#bcc6d1] bg-white px-3 text-[#18212b] outline-none transition focus:border-[#275483] focus:ring-2 focus:ring-[#dce7f2]";
 
 const EventCreateion = () => {
+  const navigate = useNavigate();
   const [coordinators, setCoordinators] = useState([]);
   const [subEvents , setSubEvents] = useState([])
 
-    const eventNameRef = useRef();
-    const eventDetailsRef = useRef();
-    const eventDateRef = useRef();
-    const eventCountRef = useRef();
-    const eventForRef = useRef();
+  const eventNameRef = useRef();
+  const eventDetailsRef = useRef();
+  const eventDateRef = useRef();
+  const eventCountRef = useRef();
+  const eventForRef = useRef();
+  const managerPasswordRef = useRef();
   
-    const {mutate : createEvent} = useMutation({
-        mutationFn : async(e) => {
-            e.preventDefault();
-            
-            const data = {
-              eventName : eventNameRef.current.value,
-              eventDetails : eventDetailsRef.current.value,
-              eventDate : new Date(eventDateRef.current.value).toISOString(),
-              expectedParticipantCount : parseFloat(eventCountRef.current.value),
-              eventCoordinators : coordinators,
-              eventFor : eventForRef.current.value,
-              subEvents : subEvents,
-    
-            }
-            
-            if(!data.eventName){
-                toast.error('event name missing')
-                return
-            }else if(!data.eventDetails){
-                toast.error('event details missing')
-                return
-            }
-            console.log('Data being sent:', JSON.stringify(data));
-    
-            try {
-              const res = await fetch(`${baseURL}/api/event/create`,{
-                method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    credentials : 'include',
-                    body: JSON.stringify(data)
-              })
-              const resData = await res.json();
-    
-              if(!res.ok){
-                throw new Error(res.error || 'something went worng')
-              }
-              toast.success('Event Created')
-              return resData
-            } catch (err) {
-                toast.error(err.message)
-            }
-        },
-        onSuccess : () => {
-            
-            eventNameRef.current.value = '';
-            eventDetailsRef.current.value = '';
-            eventDateRef.current.value = '';
-            eventCountRef.current.value = '';
-            eventForRef.current.value = '';
-            setCoordinators([]);
-            setSubEvents([]);
-        }
-    })
+  const {mutate : createEvent} = useMutation({
+    mutationFn : async(e) => {
+      e.preventDefault();
+      const eventDate = eventDateRef.current.value;
+      
+      const data = {
+        eventName : eventNameRef.current.value.trim(),
+        eventDetails : eventDetailsRef.current.value.trim(),
+        eventDate : eventDate ? new Date(eventDate).toISOString() : '',
+        expectedParticipantCount : parseFloat(eventCountRef.current.value),
+        eventCoordinators : sanitizeCoordinatorEntries(coordinators),
+        eventFor : eventForRef.current.value,
+        subEvents : sanitizeSubEvents(subEvents),
+        managerPassword: managerPasswordRef.current.value,
+      }
+      
+      if(!data.eventName) throw new Error('event name missing')
+      if(!data.eventDetails) throw new Error('event details missing')
+      if(!eventDate) throw new Error('event date missing')
+      if(Number.isNaN(data.expectedParticipantCount) || data.expectedParticipantCount < 0) {
+        throw new Error('invalid participant count')
+      }
+      if(!data.managerPassword) throw new Error('event password missing')
+      if(!validatePassword(data.managerPassword)) {
+        throw new Error('event password must include uppercase, lowercase and number')
+      }
+  
+      const res = await fetch(`${baseURL}/api/event/create`,{
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials : 'include',
+        body: JSON.stringify(data)
+      })
+      const resData = await res.json();
 
-    
+      if(!res.ok) throw new Error(resData.error || 'something went worng')
+      return resData
+    },
+    onSuccess : () => {
+      toast.success('Event Created')
+      eventNameRef.current.value = '';
+      eventDetailsRef.current.value = '';
+      eventDateRef.current.value = '';
+      eventCountRef.current.value = '';
+      eventForRef.current.value = '';
+      managerPasswordRef.current.value = '';
+      setCoordinators([]);
+      setSubEvents([]);
+      navigate('/allevents');
+    },
+    onError: (err) => {
+      toast.error(err.message)
+    }
+  })
+
   return (
-    <div className="relative h-dvh overflow-x-hidden overflow-y-scroll scroll-smooth bg-gradient-to-br from-yellow-500 via-amber-500 to-orange-500 px-4 py-10 [scrollbar-gutter:stable] [&::-webkit-scrollbar]:w-3
+    <div className="min-h-dvh bg-[#eef1f5] px-4 py-6">
+      <div className="mx-auto max-w-6xl border border-[#c8d0da] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.1)]">
+        <div className="border-b border-[#d7dde5] bg-[#f7f8fa] px-6 py-4">
+          <h1 className="text-2xl font-bold text-[#18212b]">Event Setup</h1>
+          <p className="mt-1 text-sm text-[#62707f]">Create and configure a new event record.</p>
+        </div>
 
-  [&::-webkit-scrollbar-track]:rounded-full
-  [&::-webkit-scrollbar-thumb]:rounded-full
-  
- 
-  
-  [&::-webkit-scrollbar-thumb]:border-amber-100
- 
- [&::-webkit-scrollbar-thumb]:bg-amber-300">
+        <div className="p-6">
+          <form onSubmit={createEvent} className="space-y-6">
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div>
+                <label htmlFor="name" className={labelClass}>Event Name</label>
+                <input type="text" id="name" ref={eventNameRef} required className={inputClass} />
+              </div>
 
+              <div>
+                <label htmlFor="select" className={labelClass}>Event For</label>
+                <select id="select" ref={eventForRef} className={inputClass}>
+                  <option value="Students">Students</option>
+                  <option value="Staffs">Staffs</option>
+                </select>
+              </div>
+            </div>
 
-  {/* subtle glows */}
-  <div className="pointer-events-none absolute inset-0 opacity-25 blur-3xl">
-    <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-white/40" />
-    <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-black/20" />
-  </div>
-
-  <div className="mx-auto w-full max-w-xl">
-
-    <div className="rounded-3xl bg-white/85 backdrop-blur-xl shadow-2xl ring-1 ring-white/30 overflow-hidden">
-      {/* header */}
-      <div className="px-6 sm:px-10 pt-8 pb-6 bg-gradient-to-r from-yellow-600/10 to-orange-600/10 border-b border-white/40">
-        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-center text-gray-900">
-          Create Event
-        </h2>
-        <p className="mt-2 text-center text-sm sm:text-base text-gray-600">
-          Fill in the details to publish a new event
-        </p>
-      </div>
-
-      <div className="px-6 sm:px-10 py-8">
-        <form onSubmit={createEvent} className="space-y-5">
-          {/* Event Name */}
-          <div className="form-control">
-            <label htmlFor="name" className="label pb-2">
-              <span className="label-text font-semibold text-gray-800">Event Name</span>
-            </label>
-            <input
-              type="text"
-              placeholder="Enter event name"
-              id="name"
-              ref={eventNameRef}
-              required
-              className="w-full h-14 rounded-2xl bg-white/80 px-4 text-[15px] text-gray-900
-                         border border-white/30 shadow-sm placeholder:text-gray-400
-                         focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-200/70
-                         transition"
-            />
-          </div>
-
-          {/* Event Description */}
-          <div className="form-control">
-            <label htmlFor="detail" className="label pb-2">
-              <span className="label-text font-semibold text-gray-800">Event Description</span>
-            </label>
-            <textarea
-              placeholder="Enter event details"
-              id="detail"
-              ref={eventDetailsRef}
-              required
-              className="w-full min-h-[120px] rounded-2xl bg-white/80 px-4 py-3 text-[15px] text-gray-900
-                         border border-white/30 shadow-sm placeholder:text-gray-400
-                         focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-200/70
-                         transition resize-y"
-            />
-          </div>
-
-          {/* Date + Participant Count */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="form-control">
-              <label htmlFor="Date" className="label pb-2">
-                <span className="label-text font-semibold text-gray-800">Event Date</span>
-              </label>
-              <input
-                type="date"
-                id="Date"
-                ref={eventDateRef}
+            <div>
+              <label htmlFor="detail" className={labelClass}>Event Description</label>
+              <textarea
+                id="detail"
+                ref={eventDetailsRef}
                 required
-                className="w-full h-14 rounded-2xl bg-white/80 px-4 text-[15px] text-gray-900
-                           border border-white/30 shadow-sm
-                           focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-200/70
-                           transition"
+                className="min-h-[120px] w-full border border-[#bcc6d1] bg-white px-3 py-3 text-[#18212b] outline-none transition focus:border-[#275483] focus:ring-2 focus:ring-[#dce7f2]"
               />
             </div>
 
-            <div className="form-control">
-              <label htmlFor="ParticipantCount" className="label pb-2">
-                <span className="label-text font-semibold text-gray-800">Expected Participants</span>
-              </label>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div>
+                <label htmlFor="Date" className={labelClass}>Event Date</label>
+                <input type="date" id="Date" ref={eventDateRef} required min={new Date().toISOString().split('T')[0]} className={inputClass} />
+              </div>
+
+              <div>
+                <label htmlFor="ParticipantCount" className={labelClass}>Expected Participants</label>
+                <input type="number" id="ParticipantCount" ref={eventCountRef} required min="0" className={inputClass} />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="managerPassword" className={labelClass}>Event Password</label>
               <input
-                type="number"
-                placeholder="e.g. 150"
-                id="ParticipantCount"
-                ref={eventCountRef}
+                type="password"
+                id="managerPassword"
+                ref={managerPasswordRef}
                 required
-                className="w-full h-14 rounded-2xl bg-white/80 px-4 text-[15px] text-gray-900
-                           border border-white/30 shadow-sm placeholder:text-gray-400
-                           focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-200/70
-                           transition"
+                className={inputClass}
               />
+              <p className="mt-2 text-xs text-[#677484]">
+                This password is used in the event manager application for Print ID and Attendance access.
+              </p>
+              <p className="mt-1 text-xs text-[#677484]">
+                Minimum 8 characters with uppercase, lowercase, and number.
+              </p>
             </div>
-          </div>
 
-          {/* Coordinators */}
-          <div className="form-control">
-            <label className="label pb-2">
-              <span className="label-text font-semibold text-gray-800">Event Coordinators</span>
-            </label>
-            <div className="rounded-2xl bg-white/70 border border-white/30 shadow-sm p-3">
-              <EventCoordinatorInput inputs={coordinators} setInputs={setCoordinators} />
+            <div className="grid gap-6 xl:grid-cols-2">
+              <div className="border border-[#cfd6df] bg-[#fbfcfd]">
+                <EventCoordinatorInput inputs={coordinators} setInputs={setCoordinators} />
+              </div>
+              <div className="border border-[#cfd6df] bg-[#fbfcfd]">
+                <SubEvents inputs={subEvents} setInputs={setSubEvents} />
+              </div>
             </div>
-          </div>
 
-          {/* Event For */}
-          <div className="form-control">
-            <label htmlFor="select" className="label pb-2">
-              <span className="label-text font-semibold text-gray-800">Event For</span>
-            </label>
-            <select
-              name="select"
-              id="select"
-              ref={eventForRef}
-              className="w-full h-14 rounded-2xl bg-white/80 px-4 text-[15px] text-gray-900
-                         border border-white/30 shadow-sm
-                         focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-200/70
-                         transition"
-            >
-              <option value="Students">Students</option>
-              <option value="Staffs">Staffs</option>
-            </select>
-          </div>
-
-          {/* Sub Events */}
-          <div className="form-control">
-            <label className="label pb-2">
-              <span className="label-text font-semibold text-gray-800">Sub Events</span>
-            </label>
-            <div className="rounded-2xl bg-white/70 border border-white/30 shadow-sm p-3">
-              <SubEvents inputs={subEvents} setInputs={setSubEvents} />
+            <div className="border-t border-[#d7dde5] pt-5">
+              <button
+                type="submit"
+                className="inline-flex h-11 items-center gap-2 border border-[#20476f] bg-[#275483] px-5 text-sm font-semibold text-white hover:bg-[#1f456b]"
+              >
+                <GrTableAdd />
+                Create Event
+              </button>
             </div>
-          </div>
-
-          {/* Submit */}
-          <button
-            type="submit"
-            className="btn w-full h-12 sm:h-13 rounded-2xl border-0 text-white font-semibold tracking-wide
-                       bg-gradient-to-r from-yellow-500 to-amber-500
-                       hover:from-amber-500 hover:to-orange-500
-                       active:scale-[0.99] transition-all duration-200
-                       shadow-lg shadow-amber-500/25
-                       focus:outline-none focus:ring-4 focus:ring-amber-200/70"
-          >
-            <span className="inline-flex items-center gap-2">
-              <GrTableAdd />
-              CREATE
-            </span>
-          </button>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
-  </div>
-</div>
-
   )
 }
 
