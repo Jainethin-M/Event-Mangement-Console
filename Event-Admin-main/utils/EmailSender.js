@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 import { Resend } from 'resend';
 import { debugLog, debugError } from './logger.js';
-
+// this is mailing options
 export const sendMail = async (toAddress, sub, msg = '', imageUrl = '', htmlTemplate = '') => {
   const sendService = process.env.SEND_MAIL || 'nodemailer'; // Default to nodemailer
 
