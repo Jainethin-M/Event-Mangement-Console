@@ -1,5 +1,5 @@
 import express from 'express';
-import dotenv from 'dotenv';
+import 'dotenv/config';
 import cookieParser from 'cookie-parser';
 import cors from 'cors'
 import path from 'path'
@@ -13,7 +13,7 @@ import registerRoute from './routes/register_route.js';
 import attendanceRoute from './routes/attendance_route.js'
 import docsRoute from './routes/docsRoute.js';
 
-dotenv.config();
+// dotenv configured via 'dotenv/config' import above
 
 const app = express();
 const parseAllowedOrigins = (value = "") => {
@@ -40,8 +40,9 @@ const allowedOrigins = parseAllowedOrigins(process.env.ORIGINS || "");
 app.use(express.urlencoded({
     extended : true
 }))
-app.use(express.json())
+app.use(express.json());
 app.use(cookieParser());
+app.set("trust proxy", 1);
 app.use(
   cors({
     origin: function (origin, callback) {

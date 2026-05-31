@@ -112,7 +112,7 @@ export const login = async(req,res) => {
             return res.status(401).json({error : 'invalid credentials'})
         }
         clearRateLimit(rateKey);
-        generateToken(user._id , user.username, res);
+        await generateToken(user._id , user.username, res);
         res.status(200).json({
             message : `logged in as ${user.username}`,
             user: {

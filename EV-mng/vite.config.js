@@ -7,5 +7,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     allowedHosts: [".ngrok-free.dev"],
+    port:  40051,
   },
 })

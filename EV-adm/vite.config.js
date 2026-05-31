@@ -17,10 +17,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(),tailwindcss()],
-    define: {
-      "import.meta.env": {
-        ...env,           // includes VITE_* and non-VITE_* (be careful)
-      },
+    server: {
+      allowedHosts: [".ngrok-free.dev"],
+      port:  40050,
     },
   };
 });
